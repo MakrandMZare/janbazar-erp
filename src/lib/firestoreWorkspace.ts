@@ -24,6 +24,7 @@ export type DefaultLandingTab =
   | 'billing'
   | 'rbac'
   | 'logistics'
+  | 'gmail'
   | 'ai'
   | 'audit'
   | 'deploy';
@@ -35,6 +36,7 @@ export type WorkspaceNoteModule =
   | 'billing'
   | 'rbac'
   | 'logistics'
+  | 'gmail'
   | 'ai'
   | 'audit';
 
@@ -48,6 +50,7 @@ const ALLOWED_LANDING_TABS: readonly DefaultLandingTab[] = [
   'billing',
   'rbac',
   'logistics',
+  'gmail',
   'ai',
   'audit',
   'deploy',
@@ -60,6 +63,7 @@ const ALLOWED_NOTE_MODULES: readonly WorkspaceNoteModule[] = [
   'billing',
   'rbac',
   'logistics',
+  'gmail',
   'ai',
   'audit',
 ];

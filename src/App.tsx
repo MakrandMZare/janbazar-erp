@@ -11,6 +11,7 @@ import {
   Layers,
   LogIn,
   LogOut,
+  Mail,
   MapPin,
   Menu,
   Shield,
@@ -19,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from './context/AuthContext.tsx';
-import type { DashboardSnapshot } from './types/erp.ts';
+import type { DashboardSnapshot, InvoiceRecord } from './types/erp.ts';
 import {
   saveDepartmentBudgetThreshold,
   subscribeDepartmentBudgets,
@@ -45,6 +46,7 @@ import { LogisticsMapView } from './components/LogisticsMapView.tsx';
 import { CloudDeployView } from './components/CloudDeployView.tsx';
 import { AuditLogView } from './components/AuditLogView.tsx';
 import { AiStudioView } from './components/AiStudioView.tsx';
+import { GmailView } from './components/GmailView.tsx';
 import { DispatchRushGame } from './components/DispatchRushGame.tsx';
 import { WorkspaceDrawer } from './components/WorkspaceDrawer.tsx';
 import {
@@ -59,6 +61,7 @@ type NavTab =
   | 'billing'
   | 'rbac'
   | 'logistics'
+  | 'gmail'
   | 'audit'
   | 'ai'
   | 'deploy';
@@ -70,6 +73,7 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof BarChart3 }[] = [
   { id: 'billing', label: 'Billing & Invoices', icon: FileSpreadsheet },
   { id: 'rbac', label: '6-Tier RBAC & Plans', icon: Shield },
   { id: 'logistics', label: 'Logistics & Map', icon: MapPin },
+  { id: 'gmail', label: 'Gmail Dispatch', icon: Mail },
   { id: 'ai', label: 'AI Studio', icon: BrainCircuit },
   { id: 'audit', label: 'Audit Logs', icon: History },
   { id: 'deploy', label: 'Flutter & Cloud Deploy', icon: Cloud },
@@ -80,6 +84,7 @@ export default function App() {
     firebaseUser,
     erpProfile,
     idToken,
+    googleAccessToken,
     loading: authLoading,
     isAuthReady,
     signingIn,
@@ -87,6 +92,7 @@ export default function App() {
     signInWithGoogle,
     signOut,
     refreshToken,
+    clearGoogleAccessToken,
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
@@ -100,6 +106,9 @@ export default function App() {
   } | null>(null);
   const [billingDefaultService, setBillingDefaultService] = useState<string | undefined>(
     undefined,
+  );
+  const [prefillGmailInvoice, setPrefillGmailInvoice] = useState<InvoiceRecord | null>(
+    null,
   );
   const [openAddInventorySignal, setOpenAddInventorySignal] = useState(0);
   const [showGameShell, setShowGameShell] = useState(false);
@@ -1039,6 +1048,10 @@ export default function App() {
                   onCreateInvoice={handleCreateInvoice}
                   onUpdateInvoiceStatus={handleUpdateInvoiceStatus}
                   onRecordPackingSlips={handleRecordPackingSlips}
+                  onEmailInvoice={(inv) => {
+                    setPrefillGmailInvoice(inv);
+                    setActiveTab('gmail');
+                  }}
                   isAuthenticated={Boolean(firebaseUser)}
                 />
               )}
@@ -1055,6 +1068,17 @@ export default function App() {
               )}
               {activeTab === 'logistics' && (
                 <LogisticsMapView snapshot={snapshot} />
+              )}
+              {activeTab === 'gmail' && (
+                <GmailView
+                  snapshot={snapshot}
+                  googleAccessToken={googleAccessToken}
+                  signingIn={signingIn}
+                  onSignInWithGoogle={signInWithGoogle}
+                  onTokenInvalidated={clearGoogleAccessToken}
+                  prefillInvoice={prefillGmailInvoice}
+                  onClearPrefillInvoice={() => setPrefillGmailInvoice(null)}
+                />
               )}
               {activeTab === 'ai' && (
                 <AiStudioView

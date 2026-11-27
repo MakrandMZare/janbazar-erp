@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
+  GoogleAuthProvider,
   User,
   onAuthStateChanged,
   signInWithPopup,
@@ -9,10 +10,14 @@ import { auth, googleAuthProvider } from '../lib/firebase.ts';
 import { ensureUserWorkspace } from '../lib/firestoreWorkspace.ts';
 import type { UserRecord } from '../types/erp.ts';
 
+// Strictly in-memory OAuth access token cache (never stored in localStorage/sessionStorage)
+let cachedGoogleAccessToken: string | null = null;
+
 interface AuthContextValue {
   firebaseUser: User | null;
   erpProfile: UserRecord | null;
   idToken: string | null;
+  googleAccessToken: string | null;
   loading: boolean;
   isAuthReady: boolean;
   signingIn: boolean;
@@ -20,6 +25,7 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   refreshToken: () => Promise<string | null>;
+  clearGoogleAccessToken: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -46,6 +52,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [erpProfile, setErpProfile] = useState<UserRecord | null>(null);
   const [idToken, setIdToken] = useState<string | null>(null);
+  const [googleAccessToken, setGoogleAccessToken] = useState<string | null>(
+    cachedGoogleAccessToken,
+  );
   const [loading, setLoading] = useState(true);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -83,6 +92,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           console.error('Error syncing authenticated user:', err);
         }
       } else {
+        cachedGoogleAccessToken = null;
+        setGoogleAccessToken(null);
         setIdToken(null);
         setErpProfile(null);
       }
@@ -101,8 +112,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthError(null);
     setSigningIn(true);
     try {
-      await signInWithPopup(auth, googleAuthProvider);
-      // onAuthStateChanged handles token sync, /api/auth/sync, and ensureUserWorkspace cleanly once.
+      const result = await signInWithPopup(auth, googleAuthProvider);
+      const credential = GoogleAuthProvider.credentialFromResult(result);
+      if (credential?.accessToken) {
+        cachedGoogleAccessToken = credential.accessToken;
+        setGoogleAccessToken(credential.accessToken);
+      }
     } catch (err: unknown) {
       setAuthError(formatAuthError(err));
     } finally {
@@ -112,6 +127,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     setAuthError(null);
+    cachedGoogleAccessToken = null;
+    setGoogleAccessToken(null);
     await firebaseSignOut(auth);
     setIdToken(null);
     setErpProfile(null);
@@ -124,12 +141,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return token;
   };
 
+  const clearGoogleAccessToken = () => {
+    cachedGoogleAccessToken = null;
+    setGoogleAccessToken(null);
+  };
+
   return (
     <AuthContext.Provider
       value={{
         firebaseUser,
         erpProfile,
         idToken,
+        googleAccessToken,
         loading,
         isAuthReady: !loading,
         signingIn,
@@ -137,6 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithGoogle,
         signOut,
         refreshToken,
+        clearGoogleAccessToken,
       }}
     >
       {children}

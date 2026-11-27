@@ -1,5 +1,6 @@
 import React from 'react';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { FIRESTORE_DATABASE_ID } from '../lib/firebase.ts';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -76,7 +77,7 @@ export class ErrorBoundary extends React.Component<
 
   render() {
     if (this.state.hasError) {
-      const upgradeUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
+      const upgradeUrl = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${FIRESTORE_DATABASE_ID}/data?openUpgradeDialog=true`;
 
       return (
         <div className="min-h-screen bg-[#F8F9FB] flex items-center justify-center p-6">

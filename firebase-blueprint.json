@@ -27,7 +27,7 @@
         "defaultTab": {
           "type": "string",
           "description": "Preferred landing module when opening JanBazar ERP",
-          "enum": ["overview", "services", "inventory", "billing", "rbac", "logistics", "ai", "audit", "deploy"]
+          "enum": ["overview", "services", "inventory", "billing", "rbac", "logistics", "gmail", "ai", "audit", "deploy"]
         },
         "bestGameScore": {
           "type": "number",
@@ -142,7 +142,7 @@
         "module": {
           "type": "string",
           "description": "Linked JanBazar ERP module",
-          "enum": ["overview", "services", "inventory", "billing", "rbac", "logistics", "ai", "audit"]
+          "enum": ["overview", "services", "inventory", "billing", "rbac", "logistics", "gmail", "ai", "audit"]
         },
         "title": {
           "type": "string",

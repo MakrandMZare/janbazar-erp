@@ -45,6 +45,7 @@ const LANDING_TAB_OPTIONS: { value: DefaultLandingTab; label: string }[] = [
   { value: 'billing', label: 'Billing & Invoices' },
   { value: 'rbac', label: '6-Tier RBAC & Plans' },
   { value: 'logistics', label: 'Logistics & Map' },
+  { value: 'gmail', label: 'Gmail Dispatch' },
   { value: 'ai', label: 'AI Studio' },
   { value: 'audit', label: 'Audit Logs' },
 ];
@@ -55,6 +56,7 @@ const NOTE_MODULES: { value: WorkspaceNoteModule; label: string }[] = [
   { value: 'billing', label: 'Billing' },
   { value: 'services', label: 'Services' },
   { value: 'logistics', label: 'Logistics' },
+  { value: 'gmail', label: 'Gmail' },
   { value: 'rbac', label: 'RBAC' },
   { value: 'ai', label: 'AI Studio' },
   { value: 'audit', label: 'Audit' },

@@ -74,7 +74,7 @@ service cloud.firestore {
           || (
             data.defaultTab is string
             && data.defaultTab.size() >= 2 && data.defaultTab.size() <= 20
-            && data.defaultTab in ['overview', 'services', 'inventory', 'billing', 'rbac', 'logistics', 'ai', 'audit', 'deploy']
+            && data.defaultTab in ['overview', 'services', 'inventory', 'billing', 'rbac', 'logistics', 'gmail', 'ai', 'audit', 'deploy']
           )
         )
         && (data.bestGameScore is int || data.bestGameScore is float)
@@ -186,7 +186,7 @@ service cloud.firestore {
         && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$')
         && data.module is string
         && data.module.size() >= 2 && data.module.size() <= 20
-        && data.module in ['overview', 'services', 'inventory', 'billing', 'rbac', 'logistics', 'ai', 'audit']
+        && data.module in ['overview', 'services', 'inventory', 'billing', 'rbac', 'logistics', 'gmail', 'ai', 'audit']
         && data.title is string
         && data.title.size() >= 1 && data.title.size() <= 140
         && data.content is string

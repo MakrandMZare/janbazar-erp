@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, FileText, Printer, Search } from 'lucide-react';
+import { Download, FileText, Mail, Printer, Search } from 'lucide-react';
 import type { DashboardSnapshot, InvoiceRecord } from '../types/erp.ts';
 import { ALL_ERP_ROLES, FULFILLMENT_CHANNELS } from '../types/erp.ts';
 import {
@@ -34,6 +34,7 @@ interface BillingViewProps {
       totalUnits: number;
     }>;
   }) => Promise<void>;
+  onEmailInvoice?: (invoice: InvoiceRecord) => void;
   isAuthenticated: boolean;
 }
 
@@ -48,6 +49,7 @@ export function BillingView({
   onCreateInvoice,
   onUpdateInvoiceStatus,
   onRecordPackingSlips,
+  onEmailInvoice,
   isAuthenticated,
 }: BillingViewProps) {
   const [statusFilter, setStatusFilter] = useState('All');
@@ -678,6 +680,17 @@ export function BillingView({
                               <FileText className="h-3.5 w-3.5" />
                               PDF
                             </button>
+                            {onEmailInvoice && (
+                              <button
+                                type="button"
+                                onClick={() => onEmailInvoice(inv)}
+                                title={`Email GST invoice ${inv.invoiceNumber} via Gmail`}
+                                className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-xs font-medium text-slate-700 hover:border-[#FF6B00] hover:text-[#FF6B00] cursor-pointer"
+                              >
+                                <Mail className="h-3.5 w-3.5" />
+                                Email
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>

@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   History,
   Layers,
+  Mail,
   MapPin,
   Search,
   Shield,
@@ -23,6 +24,7 @@ export type SearchTargetTab =
   | 'billing'
   | 'rbac'
   | 'logistics'
+  | 'gmail'
   | 'ai'
   | 'audit'
   | 'deploy';
@@ -92,6 +94,13 @@ const ERP_SECTION_SHORTCUTS: {
     subtitle: 'Google Maps warehouse hubs, dealer zones & dispatch routes',
     keywords: 'logistics map warehouse hubs routes places google maps gps',
     icon: MapPin,
+  },
+  {
+    tab: 'gmail',
+    title: 'Gmail Dispatch',
+    subtitle: 'Read dealer inbox, search threads, draft & email GST invoices',
+    keywords: 'gmail email inbox mail compose reply send invoice',
+    icon: Mail,
   },
   {
     tab: 'ai',
