@@ -434,7 +434,7 @@ export function InventoryView({
               disabled={submitting}
               className="rounded-lg bg-[#5B14B8] px-4 py-2 text-sm font-medium text-white hover:bg-[#4A0D9E] cursor-pointer"
             >
-              {submitting ? 'Saving SKU...' : 'Save SKU to PostgreSQL'}
+              {submitting ? 'Saving SKU...' : 'Save SKU'}
             </button>
           </div>
         </form>

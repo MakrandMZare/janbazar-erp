@@ -287,7 +287,7 @@ export function OverviewView({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-slate-200 pb-6">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            Supply Chain Command · PostgreSQL Live Ledger · 6-Tier Distribution
+            Supply Chain Command · Live Cloud Ledger · 6-Tier Distribution
           </p>
           <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
             Executive Operations & Financial Reporting
@@ -805,7 +805,7 @@ export function OverviewView({
                     onClick={() => onQuickRestock(item.id, 25)}
                     title={
                       isAuthenticated
-                        ? 'Restock +25 units in PostgreSQL'
+                        ? 'Restock +25 units'
                         : 'Sign in with Google to restock inventory'
                     }
                     className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-800 hover:border-[#5B14B8] hover:text-[#5B14B8] disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 cursor-pointer"

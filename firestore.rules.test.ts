@@ -112,6 +112,30 @@ export const DIRTY_DOZEN_PAYLOADS: DirtyDozenCase[] = [
     expectedOutcome: 'PERMISSION_DENIED',
     requiredRuleGate: /existing\(\)\.status != 'completed'/,
   },
+  {
+    id: 13,
+    name: 'Self-assigned ERP role escalation on profile create',
+    targetPath: '/users/uid_alice/erpProfiles/primary',
+    payload: { ownerUid: 'uid_alice', role: 'Super Admin', tierLevel: 1 },
+    expectedOutcome: 'PERMISSION_DENIED',
+    requiredRuleGate: /incoming\(\)\.role == 'Business Associates'[\s\S]*?incoming\(\)\.tierLevel == 6/,
+  },
+  {
+    id: 14,
+    name: 'Audit log tampering update',
+    targetPath: '/users/uid_alice/auditLogs/log_1',
+    payload: { summary: 'Altered log' },
+    expectedOutcome: 'PERMISSION_DENIED',
+    requiredRuleGate: /match \/auditLogs\/\{logId\}[\s\S]*?allow update:\s*if false;/,
+  },
+  {
+    id: 15,
+    name: 'Permissions map value poisoning',
+    targetPath: '/users/uid_alice/erpConfigs/plan_1',
+    payload: { configType: 'plan', targetId: 1, permissions: { rbac_manage: 'yes' } },
+    expectedOutcome: 'PERMISSION_DENIED',
+    requiredRuleGate: /perms\.rbac_manage is bool/,
+  },
 ];
 
 export function verifySecurityRulesInvariants(rulesFilePath = 'firestore.rules'): {

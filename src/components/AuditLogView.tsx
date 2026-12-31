@@ -75,7 +75,7 @@ export function AuditLogView({ snapshot }: AuditLogViewProps) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-slate-200 pb-6">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            PostgreSQL Immutable Event Ledger · Firebase Auth Attribution
+            Immutable Event Ledger · Authenticated Attribution
           </p>
           <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
             Administrative Audit Trail & Security Log

@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import { auth, googleAuthProvider } from '../lib/firebase.ts';
 import { ensureUserWorkspace } from '../lib/firestoreWorkspace.ts';
+import { ensureErpUserProfile } from '../lib/firestoreErp.ts';
 import type { UserRecord } from '../types/erp.ts';
 
 // Strictly in-memory OAuth access token cache (never stored in localStorage/sessionStorage)
@@ -69,24 +70,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const token = await user.getIdToken();
           if (!active) return;
           setIdToken(token);
-          const [res] = await Promise.all([
-            fetch('/api/auth/sync', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`,
-              },
-            }),
+          const [, profile] = await Promise.all([
             ensureUserWorkspace(
               user.uid,
               user.displayName || user.email?.split('@')[0] || 'JanBazar Partner',
             ).catch((fsErr) => {
               console.error('Firestore workspace sync warning:', fsErr);
             }),
+            ensureErpUserProfile(
+              user.uid,
+              user.email || 'partner@janbazar.in',
+              user.displayName || undefined,
+            ).catch((fsErr) => {
+              console.error('Firestore ERP profile sync warning:', fsErr);
+              return null;
+            }),
           ]);
-          if (active && res.ok) {
-            const data = await res.json();
-            setErpProfile(data.user ?? null);
+          if (active) {
+            setErpProfile(profile);
           }
         } catch (err) {
           console.error('Error syncing authenticated user:', err);

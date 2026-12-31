@@ -30,12 +30,24 @@ import {
   type WorkspaceNoteDoc,
 } from './lib/firestoreWorkspace.ts';
 import {
+  adjustFirestoreStock,
+  buildBaselineSnapshot,
+  createFirestoreInvoice,
+  createFirestoreSku,
+  loadFirestoreDashboardSnapshot,
+  recordFirestorePackingSlips,
+  recordFirestoreWalletTx,
+  toggleFirestoreService,
+  updateFirestoreInvoiceStatus,
+  updateFirestorePlanPermissions,
+  updateFirestoreUserProfilePlan,
+} from './lib/firestoreErp.ts';
+import {
   clampBudgetThreshold,
   computeDepartmentBudgetSummaries,
   DEFAULT_DEPARTMENT_THRESHOLDS,
   loadLocalBudgetThresholds,
   saveLocalBudgetThresholds,
-  toDepartmentSlug,
 } from './lib/budgetAlerts.ts';
 import { OverviewView } from './components/OverviewView.tsx';
 import { ServicesView } from './components/ServicesView.tsx';
@@ -83,7 +95,6 @@ export default function App() {
   const {
     firebaseUser,
     erpProfile,
-    idToken,
     googleAccessToken,
     loading: authLoading,
     isAuthReady,
@@ -91,7 +102,6 @@ export default function App() {
     authError,
     signInWithGoogle,
     signOut,
-    refreshToken,
     clearGoogleAccessToken,
   } = useAuth();
 
@@ -179,12 +189,13 @@ export default function App() {
   const loadSnapshot = useCallback(async () => {
     try {
       setDataError(null);
-      const res = await fetch('/api/dashboard');
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody.error || 'Failed to load ERP data');
-      }
-      const data: DashboardSnapshot = await res.json();
+      const data: DashboardSnapshot = firebaseUser
+        ? await loadFirestoreDashboardSnapshot(
+            firebaseUser.uid,
+            firebaseUser.email || 'partner@janbazar.in',
+            firebaseUser.displayName || undefined,
+          )
+        : buildBaselineSnapshot();
 
       // 1. Evaluate Inventory Stock Alerts
       const prevStockMap = prevStockByIdRef.current;
@@ -315,13 +326,12 @@ export default function App() {
     } finally {
       setLoadingData(false);
     }
-  }, [pushToast]);
+  }, [firebaseUser, pushToast]);
 
   useEffect(() => {
-    loadSnapshot();
-    const pollInterval = setInterval(loadSnapshot, 30000);
-    return () => clearInterval(pollInterval);
-  }, [loadSnapshot]);
+    if (!isAuthReady) return;
+    void loadSnapshot();
+  }, [isAuthReady, loadSnapshot]);
 
   useEffect(() => {
     if (!isAuthReady || !firebaseUser) {
@@ -414,25 +424,9 @@ export default function App() {
         ).catch((err) => {
           console.error('Failed to sync department budget threshold to Firestore:', err);
         });
-        void (async () => {
-          try {
-            const token = idToken || (await refreshToken());
-            if (!token) return;
-            await fetch(`/api/budgets/${encodeURIComponent(toDepartmentSlug(department))}`, {
-              method: 'PUT',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`,
-              },
-              body: JSON.stringify({ department, thresholdInr: clamped }),
-            });
-          } catch (err) {
-            console.error('Failed to persist department budget threshold to PostgreSQL:', err);
-          }
-        })();
       }
     },
-    [erpProfile?.fullName, firebaseUser, idToken, pushToast, refreshToken, snapshot],
+    [erpProfile?.fullName, firebaseUser, pushToast, snapshot],
   );
 
   const handleResetDepartmentThresholds = useCallback(() => {
@@ -457,48 +451,17 @@ export default function App() {
           console.error('Failed to reset department budget threshold in Firestore:', err);
         });
       }
-      void (async () => {
-        try {
-          const token = idToken || (await refreshToken());
-          if (!token) return;
-          const items = Object.entries(defaults).map(([department, thresholdInr]) => ({
-            slug: toDepartmentSlug(department),
-            department,
-            thresholdInr,
-          }));
-          await fetch('/api/budgets/reset', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ items }),
-          });
-        } catch (err) {
-          console.error('Failed to reset department budgets in PostgreSQL:', err);
-        }
-      })();
     }
-  }, [erpProfile?.fullName, firebaseUser, idToken, refreshToken]);
+  }, [erpProfile?.fullName, firebaseUser]);
 
-  const authorizedFetch = async (url: string, options: RequestInit) => {
-    const token = idToken || (await refreshToken());
-    if (!token) {
+  const requireSignedInUser = () => {
+    if (!firebaseUser) {
       throw new Error('Please sign in with Google to save changes.');
     }
-    const res = await fetch(url, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-        ...(options.headers || {}),
-      },
-    });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body.error || 'Request failed');
-    }
-    return res.json();
+    return {
+      uid: firebaseUser.uid,
+      email: firebaseUser.email || 'partner@janbazar.in',
+    };
   };
 
   const notify = (type: 'success' | 'error', message: string) => {
@@ -510,12 +473,10 @@ export default function App() {
 
   const handleAdjustStock = async (itemId: number, delta: number) => {
     try {
-      await authorizedFetch(`/api/inventory/${itemId}/stock`, {
-        method: 'PATCH',
-        body: JSON.stringify({ delta }),
-      });
+      const actor = requireSignedInUser();
+      await adjustFirestoreStock(actor.uid, actor.email, itemId, delta);
       await loadSnapshot();
-      notify('success', 'Inventory stock updated in PostgreSQL.');
+      notify('success', 'Inventory stock updated.');
     } catch (err: unknown) {
       notify('error', err instanceof Error ? err.message : 'Stock update failed');
     }
@@ -533,10 +494,8 @@ export default function App() {
     tierPriceInr: number;
   }) => {
     try {
-      await authorizedFetch('/api/inventory', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
+      const actor = requireSignedInUser();
+      await createFirestoreSku(actor.uid, actor.email, payload);
       await loadSnapshot();
       notify('success', `SKU ${payload.sku} registered.`);
     } catch (err: unknown) {
@@ -555,14 +514,12 @@ export default function App() {
     status: string;
   }) => {
     try {
-      const data = await authorizedFetch('/api/invoices', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
+      const actor = requireSignedInUser();
+      const data = await createFirestoreInvoice(actor.uid, actor.email, payload);
       await loadSnapshot();
       notify(
         'success',
-        `Automated invoice ${data.invoice?.invoiceNumber || ''} issued with commission split.`,
+        `Automated invoice ${data.invoiceNumber} issued with commission split.`,
       );
     } catch (err: unknown) {
       notify('error', err instanceof Error ? err.message : 'Invoice creation failed');
@@ -574,10 +531,8 @@ export default function App() {
     status: 'Paid' | 'Pending' | 'Overdue',
   ) => {
     try {
-      await authorizedFetch(`/api/invoices/${invoiceId}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status }),
-      });
+      const actor = requireSignedInUser();
+      await updateFirestoreInvoiceStatus(actor.uid, actor.email, invoiceId, status);
       await loadSnapshot();
       notify('success', `Invoice marked ${status}.`);
     } catch (err: unknown) {
@@ -596,10 +551,8 @@ export default function App() {
     }>;
   }) => {
     try {
-      await authorizedFetch('/api/packing-slips', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
+      const actor = requireSignedInUser();
+      await recordFirestorePackingSlips(actor.uid, actor.email, payload);
       await loadSnapshot();
       notify(
         'success',
@@ -612,12 +565,10 @@ export default function App() {
 
   const handleToggleService = async (serviceId: number, isEnabled: boolean) => {
     try {
-      await authorizedFetch(`/api/services/${serviceId}/toggle`, {
-        method: 'PATCH',
-        body: JSON.stringify({ isEnabled }),
-      });
+      const actor = requireSignedInUser();
+      await toggleFirestoreService(actor.uid, actor.email, serviceId, isEnabled);
       await loadSnapshot();
-      notify('success', `Service status updated.`);
+      notify('success', 'Service status updated.');
     } catch (err: unknown) {
       notify('error', err instanceof Error ? err.message : 'Service toggle failed');
     }
@@ -633,10 +584,8 @@ export default function App() {
     status: string;
   }) => {
     try {
-      await authorizedFetch('/api/wallet/payout', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
+      const actor = requireSignedInUser();
+      await recordFirestoreWalletTx(actor.uid, actor.email, payload);
       await loadSnapshot();
       notify('success', `${payload.txType} settled to ${payload.recipientName}.`);
     } catch (err: unknown) {
@@ -645,19 +594,24 @@ export default function App() {
   };
 
   const handleUpdateUserRole = async (
-    userId: number,
+    _userId: number,
     role: string,
     tierLevel: number,
     pricingPlanId: number | null,
     region: string,
   ) => {
     try {
-      await authorizedFetch(`/api/users/${userId}/role`, {
-        method: 'PATCH',
-        body: JSON.stringify({ role, tierLevel, pricingPlanId, region }),
-      });
+      const actor = requireSignedInUser();
+      await updateFirestoreUserProfilePlan(
+        actor.uid,
+        actor.email,
+        pricingPlanId,
+        region,
+        role,
+        tierLevel,
+      );
       await loadSnapshot();
-      notify('success', `Role updated to ${role} (Tier ${tierLevel}).`);
+      notify('success', `Workspace plan updated for ${region}.`);
     } catch (err: unknown) {
       notify('error', err instanceof Error ? err.message : 'Role update failed');
     }
@@ -669,12 +623,16 @@ export default function App() {
     commissionRatePct: number,
   ) => {
     try {
-      await authorizedFetch(`/api/plans/${planId}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ permissionsJson, commissionRatePct }),
-      });
+      const actor = requireSignedInUser();
+      await updateFirestorePlanPermissions(
+        actor.uid,
+        actor.email,
+        planId,
+        permissionsJson,
+        commissionRatePct,
+      );
       await loadSnapshot();
-      notify('success', 'Plan permissions saved to PostgreSQL.');
+      notify('success', 'Plan permissions saved.');
     } catch (err: unknown) {
       notify('error', err instanceof Error ? err.message : 'Permission update failed');
     }
@@ -970,7 +928,7 @@ export default function App() {
             <div className="rounded-xl border border-slate-200 bg-white px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <p className="text-xs text-slate-600">
                 <strong className="text-slate-900">Read-Only Preview Mode:</strong>{' '}
-                Sign in with Google via Firebase Authentication to unlock live PostgreSQL stock adjustments, invoice generation, wallet settlements, and RBAC permission edits.
+                Sign in with Google to save inventory stock adjustments, invoices, packing slips, wallet settlements, and RBAC plan updates to your workspace.
               </p>
               <button
                 type="button"

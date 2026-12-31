@@ -277,7 +277,7 @@ export function RbacPlansView({
             Tiered Pricing Plans & Custom Administrative Permissions
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Toggle granular capabilities per tier; updates sync immediately to PostgreSQL
+            Toggle granular capabilities per tier; updates sync immediately to your workspace
           </p>
         </div>
 

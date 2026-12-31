@@ -287,7 +287,7 @@ export function ServicesView({
             Digital Wallet, Referral & Affiliate Payout
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Disburse real-time wallet credits or referral bonuses in PostgreSQL
+            Disburse real-time wallet credits or referral bonuses to your workspace ledger
           </p>
 
           <form onSubmit={handleWalletSubmit} className="mt-5 space-y-4">
